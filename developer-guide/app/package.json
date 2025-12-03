@@ -1,0 +1,47 @@
+{
+  "name": "openpage-ejs",
+  "version": "1.0.0",
+  "description": "Multi-page blogging platform demonstrating DocumentDB features with Express.js and EJS",
+  "main": "server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "nodemon --exec ts-node server.ts",
+    "watch": "concurrently \"npm run dev\" \"npm run browser-sync\"",
+    "browser-sync": "browser-sync start --proxy 'localhost:3001' --files 'views/**/*.ejs, public/**/*.css, public/**/*.js, **/*.ts' --port 3002 --ui-port 3003 --no-notify --no-open",
+    "seed:performance": "ts-node seed-performance-data.ts",
+    "rollback:performance": "ts-node rollback-performance-data.ts"
+  },
+  "keywords": [
+    "documentdb",
+    "express",
+    "ejs",
+    "mongodb",
+    "tutorial"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-mongo": "^5.1.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "ejs": "^3.1.9",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "method-override": "^3.0.0",
+    "mongodb": "^6.3.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/express": "^4.17.21",
+    "@types/express-session": "^1.17.10",
+    "@types/method-override": "^0.0.35",
+    "@types/node": "^20.10.6",
+    "browser-sync": "^3.0.2",
+    "concurrently": "^8.2.2",
+    "nodemon": "^3.0.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  }
+}

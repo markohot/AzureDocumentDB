@@ -1,0 +1,67 @@
+<h1>All Posts</h1>
+<p>Welcome to Openpage - a simple blogging platform powered by DocumentDB</p>
+
+<% if (typeof selectedTag !== 'undefined' && selectedTag) { %>
+  <p>
+    <small>Showing posts tagged with <kbd><%= selectedTag %></kbd> • <a href="/">Clear filter</a></small>
+  </p>
+<% } %>
+
+<% if (posts.length === 0) { %>
+  <article>
+    <p><em>No posts yet. <% if (user && user.role === 'author') { %><a href="/posts/new">Create the first post!</a><% } else { %>Check back later!<% } %></em></p>
+  </article>
+<% } else { %>
+  <% posts.forEach(function(post) { %>
+    <article>
+      <header>
+        <h3><a href="/posts/<%= post._id %>"><%= post.title %></a></h3>
+        <small>
+          By <strong><a href="/?author=<%= encodeURIComponent(post.author) %>"><%= post.author %></a></strong> •
+          <%= new Date(post.createdAt).toLocaleDateString() %> •
+          <%= post.views || 0 %> views •
+          <%= post.comments ? post.comments.length : 0 %> comments
+        </small>
+      </header>
+
+      <p><%= post.content.substring(0, 200) %><% if (post.content.length > 200) { %>...<% } %></p>
+
+      <% if (post.tags && post.tags.length > 0) { %>
+        <footer>
+          <small>
+            <% post.tags.forEach(function(tag, index) { %>
+              <a href="/?tag=<%= encodeURIComponent(tag) %>"><kbd><%= tag %></kbd></a><% if (index < post.tags.length - 1) { %>, <% } %>
+            <% }); %>
+          </small>
+        </footer>
+      <% } %>
+    </article>
+  <% }); %>
+<% } %>
+
+<% if (typeof pagination !== 'undefined' && pagination.totalPages > 1) { %>
+  <hr>
+  <div style="text-align: center;">
+    <div role="group">
+      <% if (pagination.hasPrev) { %>
+        <a href="/?<%= typeof selectedTag !== 'undefined' && selectedTag ? 'tag=' + encodeURIComponent(selectedTag) + '&' : '' %>page=<%= pagination.page - 1 %>" role="button" class="secondary">Previous</a>
+      <% } else { %>
+        <button disabled>Previous</button>
+      <% } %>
+
+      <button disabled>Page <%= pagination.page %> of <%= pagination.totalPages %></button>
+
+      <% if (pagination.hasNext) { %>
+        <a href="/?<%= typeof selectedTag !== 'undefined' && selectedTag ? 'tag=' + encodeURIComponent(selectedTag) + '&' : '' %>page=<%= pagination.page + 1 %>" role="button" class="secondary">Next</a>
+      <% } else { %>
+        <button disabled>Next</button>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<% if (posts.length > 0) { %>
+  <p style="text-align: center;">
+    <small>Showing <%= posts.length %> of <%= typeof pagination !== 'undefined' ? pagination.total : posts.length %> posts</small>
+  </p>
+<% } %>

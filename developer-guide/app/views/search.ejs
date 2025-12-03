@@ -1,0 +1,128 @@
+<h1>Search Posts</h1>
+
+<form action="/search" method="GET">
+  <div class="grid">
+    <label>
+      Search Query
+      <input type="text" name="q" value="<%= typeof query !== 'undefined' ? query : '' %>" placeholder="Search in title or content...">
+    </label>
+  </div>
+
+  <div class="grid">
+    <label>
+      Author
+      <input type="text" name="author" value="<%= typeof filters !== 'undefined' && filters.author ? filters.author : '' %>" placeholder="Filter by author...">
+    </label>
+
+    <label>
+      Tag
+      <input type="text" name="tag" value="<%= typeof filters !== 'undefined' && filters.tag ? filters.tag : '' %>" placeholder="Filter by tag...">
+    </label>
+  </div>
+
+  <div class="grid">
+    <label>
+      Start Date
+      <input type="date" name="startDate" value="<%= typeof filters !== 'undefined' && filters.startDate ? filters.startDate : '' %>">
+    </label>
+
+    <label>
+      End Date
+      <input type="date" name="endDate" value="<%= typeof filters !== 'undefined' && filters.endDate ? filters.endDate : '' %>">
+    </label>
+  </div>
+
+  <div class="grid">
+    <label>
+      Sort By
+      <select name="sortBy">
+        <option value="createdAt" <%= typeof filters !== 'undefined' && filters.sortBy === 'createdAt' ? 'selected' : '' %>>Date Created</option>
+        <option value="views" <%= typeof filters !== 'undefined' && filters.sortBy === 'views' ? 'selected' : '' %>>Views</option>
+        <option value="title" <%= typeof filters !== 'undefined' && filters.sortBy === 'title' ? 'selected' : '' %>>Title</option>
+      </select>
+    </label>
+
+    <label>
+      Sort Order
+      <select name="sortOrder">
+        <option value="desc" <%= typeof filters !== 'undefined' && filters.sortOrder === 'desc' ? 'selected' : '' %>>Descending</option>
+        <option value="asc" <%= typeof filters !== 'undefined' && filters.sortOrder === 'asc' ? 'selected' : '' %>>Ascending</option>
+      </select>
+    </label>
+  </div>
+
+  <div role="group" style="gap: 1rem;">
+    <button type="submit">Search</button>
+    <a href="/search" role="button" class="secondary">Clear</a>
+  </div>
+</form>
+
+<% if (typeof results !== 'undefined' && results !== null) { %>
+  <hr>
+  <h2>Search Results</h2>
+
+  <% if (results.posts.length === 0) { %>
+    <article>
+      <p><em>No posts found matching your search criteria.</em></p>
+    </article>
+  <% } else { %>
+    <p><small>Found <%= results.pagination.total %> result(s)</small></p>
+
+    <div class="grid">
+      <% results.posts.forEach(function(post) { %>
+        <article>
+          <header>
+            <h3><a href="/posts/<%= post._id %>"><%= post.title %></a></h3>
+            <small>
+              By <strong><%= post.author %></strong> •
+              <%= new Date(post.createdAt).toLocaleDateString() %> •
+              <%= post.views || 0 %> views •
+              <%= post.commentCount || 0 %> comments
+            </small>
+          </header>
+
+          <p><%= post.content.substring(0, 150) %><% if (post.content.length > 150) { %>...<% } %></p>
+
+          <% if (post.tags && post.tags.length > 0) { %>
+            <footer>
+              <small>
+                <% post.tags.forEach(function(tag, index) { %>
+                  <a href="/?tag=<%= encodeURIComponent(tag) %>"><kbd><%= tag %></kbd></a><% if (index < post.tags.length - 1) { %>, <% } %>
+                <% }); %>
+              </small>
+            </footer>
+          <% } %>
+        </article>
+      <% }); %>
+    </div>
+
+    <!-- Pagination -->
+    <% if (results.pagination.totalPages > 1) { %>
+      <div style="text-align: center;">
+        <div role="group">
+          <% if (results.pagination.hasPrev) { %>
+            <a href="/search?q=<%= typeof query !== 'undefined' ? query : '' %>&author=<%= typeof filters !== 'undefined' && filters.author ? filters.author : '' %>&tag=<%= typeof filters !== 'undefined' && filters.tag ? filters.tag : '' %>&startDate=<%= typeof filters !== 'undefined' && filters.startDate ? filters.startDate : '' %>&endDate=<%= typeof filters !== 'undefined' && filters.endDate ? filters.endDate : '' %>&sortBy=<%= typeof filters !== 'undefined' && filters.sortBy ? filters.sortBy : 'createdAt' %>&sortOrder=<%= typeof filters !== 'undefined' && filters.sortOrder ? filters.sortOrder : 'desc' %>&page=<%= results.pagination.page - 1 %>" role="button" class="secondary">Previous</a>
+          <% } else { %>
+            <button disabled>Previous</button>
+          <% } %>
+
+          <button disabled>Page <%= results.pagination.page %> of <%= results.pagination.totalPages %></button>
+
+          <% if (results.pagination.hasNext) { %>
+            <a href="/search?q=<%= typeof query !== 'undefined' ? query : '' %>&author=<%= typeof filters !== 'undefined' && filters.author ? filters.author : '' %>&tag=<%= typeof filters !== 'undefined' && filters.tag ? filters.tag : '' %>&startDate=<%= typeof filters !== 'undefined' && filters.startDate ? filters.startDate : '' %>&endDate=<%= typeof filters !== 'undefined' && filters.endDate ? filters.endDate : '' %>&sortBy=<%= typeof filters !== 'undefined' && filters.sortBy ? filters.sortBy : 'createdAt' %>&sortOrder=<%= typeof filters !== 'undefined' && filters.sortOrder ? filters.sortOrder : 'desc' %>&page=<%= results.pagination.page + 1 %>" role="button" class="secondary">Next</a>
+          <% } else { %>
+            <button disabled>Next</button>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  <% } %>
+<% } %>
+
+<!-- Search Query Autocomplete CSS and JavaScript -->
+<link rel="stylesheet" href="/css/search-autocomplete.css">
+<script src="/js/search-autocomplete.js"></script>
+
+<!-- Tag Autocomplete CSS and JavaScript -->
+<link rel="stylesheet" href="/css/tag-autocomplete.css">
+<script src="/js/tag-autocomplete.js"></script>

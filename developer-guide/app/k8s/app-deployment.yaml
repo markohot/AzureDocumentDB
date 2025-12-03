@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openpage
+  namespace: openpage
+  labels:
+    app: openpage
+spec:
+  replicas: 2  # Run 2 instances for high availability
+  selector:
+    matchLabels:
+      app: openpage
+  template:
+    metadata:
+      labels:
+        app: openpage
+    spec:
+      containers:
+      - name: openpage
+        image: openpage:latest
+        imagePullPolicy: Never  # Use local image from Minikube
+        ports:
+        - containerPort: 3001
+          name: http
+        env:
+        - name: DOCUMENTDB_URI
+          valueFrom:
+            secretKeyRef:
+              name: openpage-secrets
+              key: DOCUMENTDB_URI
+        - name: SESSION_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: openpage-secrets
+              key: SESSION_SECRET
+        - name: PORT
+          value: "3001"
+
+        # Health checks
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3001
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+
+        # Resource limits
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"

@@ -1,0 +1,146 @@
+<article>
+  <h1><%= post.title %></h1>
+
+  <p>
+    <small>
+      By <strong><%= post.author %></strong> •
+      <%= new Date(post.createdAt).toLocaleDateString() %> •
+      <%= post.views || 0 %> views
+    </small>
+  </p>
+
+  <% if (post.tags && post.tags.length > 0) { %>
+    <footer>
+      <small>
+        <% post.tags.forEach(function(tag, index) { %>
+          <a href="/?tag=<%= encodeURIComponent(tag) %>"><kbd><%= tag %></kbd></a><% if (index < post.tags.length - 1) { %>, <% } %>
+        <% }); %>
+      </small>
+    </footer>
+  <% } %>
+
+  <p style="white-space: pre-wrap;"><%= post.content %></p>
+
+  <% if (user && user.role === 'author' && post.authorId && user.id === post.authorId.toString()) { %>
+    <hr>
+    <div style="display: flex; gap: 1rem; align-items: stretch;">
+      <a href="/posts/<%= post._id %>/edit" role="button" class="secondary" style="flex: 1; display: flex; align-items: center; justify-content: center;">Edit Post</a>
+      <button type="button" class="contrast" style="flex: 1;" onclick="openDeleteModal()">Delete Post</button>
+    </div>
+  <% } %>
+</article>
+
+<!-- Delete Confirmation Modal -->
+<dialog id="delete-modal">
+  <article>
+    <header>
+      <button aria-label="Close" rel="prev" onclick="closeDeleteModal()"></button>
+      <p><strong>⚠️ Delete Post</strong></p>
+    </header>
+    <p>Are you sure you want to delete "<%= post.title %>"?</p>
+    <p><small>This action cannot be undone. All comments will also be deleted.</small></p>
+    <footer>
+      <button class="secondary" onclick="closeDeleteModal()">Cancel</button>
+      <button class="contrast" onclick="deletePost()">Delete Post</button>
+    </footer>
+  </article>
+</dialog>
+
+<script>
+const deleteModal = document.getElementById('delete-modal');
+
+function openDeleteModal() {
+  deleteModal.showModal();
+  document.documentElement.classList.add('modal-is-open', 'modal-is-opening');
+  setTimeout(() => {
+    document.documentElement.classList.remove('modal-is-opening');
+  }, 200);
+}
+
+function closeDeleteModal() {
+  document.documentElement.classList.add('modal-is-closing');
+  setTimeout(() => {
+    deleteModal.close();
+    document.documentElement.classList.remove('modal-is-open', 'modal-is-closing');
+  }, 200);
+}
+
+function deletePost() {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = '/posts/<%= post._id %>/delete';
+  document.body.appendChild(form);
+  form.submit();
+}
+
+function handleFormSubmit(event, form) {
+  const button = form.querySelector('button[type="submit"]');
+  button.setAttribute('aria-busy', 'true');
+  button.disabled = true;
+}
+</script>
+
+<!-- Comments Section -->
+<article>
+  <h3>Comments (<%= post.comments ? post.comments.length : 0 %>)</h3>
+
+  <% if (user) { %>
+    <form action="/posts/<%= post._id %>/comments" method="POST" onsubmit="handleFormSubmit(event, this)">
+      <label>
+        Add a comment
+        <textarea name="text" rows="3" required placeholder="Share your thoughts..."></textarea>
+      </label>
+      <button type="submit">Post Comment</button>
+    </form>
+    <hr>
+  <% } else { %>
+    <p><small><em><a href="/auth/login">Login</a> to add comments</em></small></p>
+    <hr>
+  <% } %>
+
+  <% if (post.comments && post.comments.length > 0) { %>
+    <% post.comments.forEach(function(comment) { %>
+      <article style="margin-bottom: 1rem;">
+        <header>
+          <strong><%= comment.author %></strong>
+          <small>• <%= new Date(comment.createdAt).toLocaleDateString() %></small>
+        </header>
+        <p><%= comment.text %></p>
+
+        <% if (user && comment.authorId && user.id === comment.authorId.toString()) { %>
+          <form action="/posts/<%= post._id %>/comments/<%= comment._id %>/delete" method="POST" style="display: inline;">
+            <button type="submit" class="secondary outline" style="font-size: 0.875rem; padding: 0.25rem 0.5rem;">Delete</button>
+          </form>
+        <% } %>
+
+        <!-- Replies -->
+        <% if (comment.replies && comment.replies.length > 0) { %>
+          <% comment.replies.forEach(function(reply) { %>
+            <article style="margin-left: 2rem; background-color: var(--pico-card-background-color);">
+              <header>
+                <strong><%= reply.author %></strong>
+                <small>• <%= new Date(reply.createdAt).toLocaleDateString() %></small>
+              </header>
+              <p><%= reply.text %></p>
+            </article>
+          <% }); %>
+        <% } %>
+
+        <!-- Reply Form -->
+        <% if (user) { %>
+          <details>
+            <summary>Reply</summary>
+            <form action="/posts/<%= post._id %>/comments/<%= comment._id %>/replies" method="POST" style="margin-top: 0.5rem;" onsubmit="handleFormSubmit(event, this)">
+              <textarea name="text" rows="2" required placeholder="Write a reply..."></textarea>
+              <button type="submit">Post Reply</button>
+            </form>
+          </details>
+        <% } %>
+      </article>
+    <% }); %>
+  <% } else { %>
+    <p><em>No comments yet. Be the first to comment!</em></p>
+  <% } %>
+</article>
+
+<p><a href="/">← Back to all posts</a></p>

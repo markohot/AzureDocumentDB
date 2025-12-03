@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title + ' - ' : '' %>Openpage</title>
+  <!-- Pico CSS Framework -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <script>
+    // Initialize theme from localStorage or system preference
+    const savedTheme = localStorage.getItem('theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const theme = savedTheme || (prefersDark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', theme);
+  </script>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="container">
+    <nav>
+      <ul>
+        <li><strong>Openpage</strong></li>
+      </ul>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/search">Search</a></li>
+        <li><a href="/analytics">Analytics</a></li>
+        <li><a href="/performance">Performance</a></li>
+        <% if (user && user.role === 'author') { %>
+          <li><a href="/posts/new">Create Post</a></li>
+        <% } %>
+        <% if (user) { %>
+          <li><small><%= user.name %> (<%= user.role %>)</small></li>
+          <li><button type="button" class="outline" onclick="document.getElementById('logout-form').submit()">Logout</button></li>
+          <form id="logout-form" action="/auth/logout" method="POST" style="display: none;"></form>
+        <% } else { %>
+          <li><button type="button" onclick="window.location.href='/auth/login'">Login</button></li>
+        <% } %>
+        <li><button type="button" class="outline" onclick="toggleTheme()" aria-label="Toggle theme" id="theme-toggle"><span id="theme-icon">🌙</span></button></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Flash messages -->
+    <% if (typeof success !== 'undefined' && success) { %>
+      <article id="success-message" style="border-left: 4px solid var(--pico-primary); padding: 1rem; margin-bottom: 1rem; position: relative; transition: opacity 0.5s ease-out;">
+        <button aria-label="Close" onclick="dismissMessage('success-message')" style="position: absolute; top: 0.5rem; right: 0.5rem; background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        <strong>✓ Success</strong>
+        <p style="margin-bottom: 0; padding-right: 2rem;"><%= success %></p>
+      </article>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <article id="error-message" style="border-left: 4px solid var(--pico-del-color); padding: 1rem; margin-bottom: 1rem; position: relative; transition: opacity 0.5s ease-out;">
+        <button aria-label="Close" onclick="dismissMessage('error-message')" style="position: absolute; top: 0.5rem; right: 0.5rem; background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 0; line-height: 1;">&times;</button>
+        <strong>⚠️ Error</strong>
+        <p style="margin-bottom: 0; padding-right: 2rem;"><%= error %></p>
+      </article>
+    <% } %>
+
+    <%- body %>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <p style="text-align: center;"><small>Powered by DocumentDB</small></p>
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+      html.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+
+      // Update icon
+      const icon = document.getElementById('theme-icon');
+      icon.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+    }
+
+    function dismissMessage(messageId) {
+      const message = document.getElementById(messageId);
+      if (message) {
+        message.style.opacity = '0';
+        setTimeout(() => message.remove(), 500);
+      }
+    }
+
+    // Set initial icon based on current theme and auto-dismiss messages
+    window.addEventListener('DOMContentLoaded', () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const icon = document.getElementById('theme-icon');
+      icon.textContent = currentTheme === 'dark' ? '☀️' : '🌙';
+
+      // Auto-dismiss flash messages
+      const successMessage = document.getElementById('success-message');
+      const errorMessage = document.getElementById('error-message');
+
+      if (successMessage) {
+        setTimeout(() => dismissMessage('success-message'), 5000);
+      }
+
+      if (errorMessage) {
+        setTimeout(() => dismissMessage('error-message'), 7000);
+      }
+    });
+  </script>
+</body>
+</html>

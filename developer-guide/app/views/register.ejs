@@ -1,0 +1,40 @@
+<article style="max-width: 500px; margin: 0 auto;">
+  <header>
+    <h1>Register</h1>
+    <p>Create your Openpage account</p>
+  </header>
+
+  <form action="/auth/register" method="POST">
+    <label>
+      Name
+      <input type="text" name="name" placeholder="Your full name" required autofocus>
+    </label>
+
+    <label>
+      Email
+      <input type="email" name="email" placeholder="your@email.com" required>
+    </label>
+
+    <label>
+      Password
+      <input type="password" name="password" placeholder="Create a password (min 6 characters)" required minlength="6">
+      <small>Choose a strong password with at least 6 characters</small>
+    </label>
+
+    <label>
+      Account Type
+      <select name="role" required>
+        <option value="">Select your role</option>
+        <option value="reader">Reader - Comment on posts</option>
+        <option value="author">Author - Create and publish posts</option>
+      </select>
+      <small>You can read all posts regardless of account type</small>
+    </label>
+
+    <button type="submit">Create Account</button>
+  </form>
+
+  <footer>
+    <small>Already have an account? <a href="/auth/login">Login here</a></small>
+  </footer>
+</article>

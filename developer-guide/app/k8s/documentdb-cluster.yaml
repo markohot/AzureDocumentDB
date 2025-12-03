@@ -1,0 +1,27 @@
+apiVersion: db.microsoft.com/preview
+kind: DocumentDB
+metadata:
+  name: documentdb-cluster
+  namespace: documentdb
+spec:
+  # Number of DocumentDB nodes (for distributed deployment)
+  # Start with 1 for Minikube (can scale to 3+ in production)
+  nodeCount: 1
+
+  # Instances per node (affects horizontal scaling)
+  instancesPerNode: 1
+
+  # Reference to credentials secret
+  documentDbCredentialSecret: documentdb-credentials
+
+  # Resource allocation
+  resource:
+    storage:
+      pvcSize: 5Gi  # Persistent storage per instance
+
+  # How to expose the service
+  # ClusterIP: Internal access only (for apps in same cluster)
+  # LoadBalancer: External access (for cloud deployments)
+  # Note: DocumentDB always uses port 10260 (MongoDB-compatible)
+  exposeViaService:
+    serviceType: ClusterIP

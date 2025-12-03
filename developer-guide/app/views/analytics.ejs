@@ -1,0 +1,148 @@
+<header>
+  <h1>Analytics Dashboard</h1>
+  <p>Performance metrics and insights powered by DocumentDB aggregations</p>
+</header>
+
+<!-- Overall Statistics -->
+<h2>Key Metrics</h2>
+<div class="grid">
+  <article style="text-align: center;">
+    <header>
+      <h2 style="margin-bottom: 0;"><%= overallStats.totalPosts %></h2>
+    </header>
+    <p><strong>Total Posts</strong></p>
+  </article>
+
+  <article style="text-align: center;">
+    <header>
+      <h2 style="margin-bottom: 0;"><%= overallStats.totalViews.toLocaleString() %></h2>
+    </header>
+    <p><strong>Total Views</strong></p>
+  </article>
+
+  <article style="text-align: center;">
+    <header>
+      <h2 style="margin-bottom: 0;"><%= overallStats.avgViews %></h2>
+    </header>
+    <p><strong>Avg Views</strong></p>
+  </article>
+
+  <article style="text-align: center;">
+    <header>
+      <h2 style="margin-bottom: 0;"><%= overallStats.totalComments %></h2>
+    </header>
+    <p><strong>Total Comments</strong></p>
+  </article>
+</div>
+
+<!-- Popular Posts -->
+<article>
+  <header>
+    <h2>Top 10 Popular Posts</h2>
+    <p>Most viewed posts using <code>$sort</code> and <code>$limit</code></p>
+  </header>
+
+  <% if (popularPosts.length === 0) { %>
+    <p><em>No posts yet.</em></p>
+  <% } else { %>
+    <figure>
+      <table role="grid">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Views</th>
+            <th>Comments</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% popularPosts.forEach(function(post) { %>
+            <tr>
+              <td><a href="/posts/<%= post._id %>"><%= post.title %></a></td>
+              <td><a href="/?author=<%= encodeURIComponent(post.author) %>"><%= post.author %></a></td>
+              <td><strong><%= post.views || 0 %></strong></td>
+              <td><%= post.commentCount || 0 %></td>
+              <td><small><%= new Date(post.createdAt).toLocaleDateString() %></small></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </figure>
+  <% } %>
+</article>
+
+<!-- Author Statistics -->
+<article>
+  <header>
+    <h2>Author Statistics</h2>
+    <p>Aggregated metrics using <code>$group</code> with accumulators</p>
+  </header>
+
+  <% if (authorStats.length === 0) { %>
+    <p><em>No authors yet.</em></p>
+  <% } else { %>
+    <figure>
+      <table role="grid">
+        <thead>
+          <tr>
+            <th>Author</th>
+            <th>Total Posts</th>
+            <th>Total Views</th>
+            <th>Avg Views</th>
+            <th>Total Comments</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% authorStats.forEach(function(stat) { %>
+            <tr>
+              <td><a href="/?author=<%= encodeURIComponent(stat.author) %>"><strong><%= stat.author %></strong></a></td>
+              <td><%= stat.totalPosts %></td>
+              <td><%= stat.totalViews.toLocaleString() %></td>
+              <td><%= stat.avgViews %></td>
+              <td><%= stat.totalComments %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </figure>
+  <% } %>
+</article>
+
+<!-- Recent Activity (Last 30 Days) -->
+<article>
+  <header>
+    <h2>Recent Activity (Last 30 Days)</h2>
+    <p>Daily breakdown using date aggregation with <code>$dateToString</code></p>
+  </header>
+
+  <% if (recentActivity.length === 0) { %>
+    <p><em>No posts in the last 30 days.</em></p>
+  <% } else { %>
+    <figure>
+      <table role="grid">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Posts Published</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recentActivity.forEach(function(activity) { %>
+            <tr>
+              <td><%= new Date(activity.date).toLocaleDateString() %></td>
+              <td><strong><%= activity.count %></strong></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </figure>
+
+    <footer>
+      <strong>Total posts in last 30 days:</strong>
+      <%= recentActivity.reduce((sum, item) => sum + item.count, 0) %>
+    </footer>
+  <% } %>
+</article>
+
+<p><a href="/">← Back to Home</a></p>

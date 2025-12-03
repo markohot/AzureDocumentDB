@@ -1,0 +1,43 @@
+/* Search Autocomplete Dropdown Styles - Pico CSS compatible */
+
+.search-autocomplete-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--pico-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  box-shadow: var(--pico-box-shadow);
+  max-height: 30rem;
+  overflow-y: auto;
+  z-index: 1000;
+  margin-top: 0.25rem;
+  border-radius: var(--pico-border-radius);
+}
+
+.search-autocomplete-item {
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+  transition: background-color 0.2s ease;
+  font-size: 0.875rem;
+}
+
+.search-autocomplete-item:last-child {
+  border-bottom: none;
+}
+
+.search-autocomplete-item:hover,
+.search-autocomplete-item.active {
+  background-color: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+}
+
+.search-title {
+  font-weight: 500;
+}
+
+/* Ensure parent label has relative positioning */
+label:has(input[name="q"]) {
+  position: relative;
+}

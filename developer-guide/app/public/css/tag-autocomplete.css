@@ -1,0 +1,67 @@
+/* Tag Autocomplete Dropdown Styles - Pico CSS compatible */
+
+.tag-autocomplete-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--pico-background-color);
+  border: 1px solid var(--pico-muted-border-color);
+  box-shadow: var(--pico-box-shadow);
+  max-height: 30rem;
+  overflow-y: auto;
+  z-index: 1000;
+  margin-top: 0.25rem;
+  border-radius: var(--pico-border-radius);
+}
+
+.tag-autocomplete-item {
+  padding: 1rem 1.5rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+  transition: background-color 0.2s ease;
+  font-size: 0.875rem;
+}
+
+.tag-autocomplete-item:last-child {
+  border-bottom: none;
+}
+
+.tag-autocomplete-item:hover,
+.tag-autocomplete-item.active {
+  background-color: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+}
+
+.tag-name {
+  font-weight: 600;
+  flex-grow: 1;
+}
+
+.tag-count {
+  font-size: 1.2rem;
+  opacity: 0.7;
+  margin-left: 1rem;
+}
+
+.tag-autocomplete-item:hover .tag-count,
+.tag-autocomplete-item.active .tag-count {
+  opacity: 0.9;
+}
+
+/* Ensure parent label has relative positioning */
+label:has(input[name="tag"]),
+label:has(input[name="tags"]) {
+  position: relative;
+}
+
+/* Tag badge styling for consistent tag display across the app */
+.tag-badge {
+  display: inline-block;
+  margin: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+}

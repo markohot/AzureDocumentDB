@@ -1,0 +1,810 @@
+<header>
+  <h1>Performance & Monitoring Dashboard</h1>
+  <p>Monitor and optimize your DocumentDB performance with real-time query analysis</p>
+</header>
+
+<!-- Quick Actions -->
+<article>
+  <header>
+    <strong>Quick Actions</strong>
+  </header>
+  <div role="group">
+    <button onclick="createIndexes()">Create Recommended Indexes</button>
+    <button onclick="dropAllIndexes()" class="secondary outline">Drop All Indexes</button>
+    <button onclick="clearCache()" class="secondary">Clear All Cache</button>
+    <button onclick="refreshData()" class="outline">Refresh Data</button>
+  </div>
+  <footer>
+    <small><strong>💡 Tip:</strong> Use "Drop All Indexes" to reset to unoptimized state, then "Create Recommended Indexes" to see the performance improvement again!</small>
+  </footer>
+</article>
+
+<!-- Collection Statistics -->
+<h2>Collection Statistics</h2>
+<div class="grid">
+  <article style="text-align: center;">
+    <header>
+      <h3 style="margin-bottom: 0;"><%= collectionStats.documentCount %></h3>
+    </header>
+    <p><strong>Documents</strong></p>
+  </article>
+  <article style="text-align: center;">
+    <header>
+      <h3 style="margin-bottom: 0;"><%= (collectionStats.avgDocSize / 1024).toFixed(2) %> KB</h3>
+    </header>
+    <p><strong>Avg Doc Size</strong></p>
+  </article>
+  <article style="text-align: center;">
+    <header>
+      <h3 style="margin-bottom: 0;"><%= (collectionStats.totalDataSize / 1048576).toFixed(2) %> MB</h3>
+    </header>
+    <p><strong>Total Data Size</strong></p>
+  </article>
+  <article style="text-align: center;">
+    <header>
+      <h3 style="margin-bottom: 0;"><%= (collectionStats.totalIndexSize / 1048576).toFixed(2) %> MB</h3>
+    </header>
+    <p><strong>Total Index Size</strong></p>
+  </article>
+</div>
+
+<!-- Index Management -->
+<article>
+  <header>
+    <h2>Index Management</h2>
+    <p>Current indexes on posts and users collections</p>
+  </header>
+
+  <h3>Posts Collection Indexes</h3>
+  <figure>
+    <table role="grid">
+      <thead>
+        <tr>
+          <th>Index Name</th>
+          <th>Fields</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% postIndexes.forEach(index => { %>
+          <tr>
+            <td><%= index.name %></td>
+            <td><code><%= JSON.stringify(index.key) %></code></td>
+            <td>
+              <% if (index.unique) { %>
+                <mark>Unique</mark>
+              <% } %>
+              <% if (index.sparse) { %>
+                <mark>Sparse</mark>
+              <% } %>
+              <% if (index.key._fts) { %>
+                <mark>Text</mark>
+              <% } %>
+              <% if (index.name === '_id_') { %>
+                <small>Default</small>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </figure>
+
+  <h3>Users Collection Indexes</h3>
+  <figure>
+    <table role="grid">
+      <thead>
+        <tr>
+          <th>Index Name</th>
+          <th>Fields</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% userIndexes.forEach(index => { %>
+          <tr>
+            <td><%= index.name %></td>
+            <td><code><%= JSON.stringify(index.key) %></code></td>
+            <td>
+              <% if (index.unique) { %>
+                <mark>Unique</mark>
+              <% } %>
+              <% if (index.name === '_id_') { %>
+                <small>Default</small>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </figure>
+</article>
+
+<!-- Query Analysis -->
+<article>
+  <header>
+    <h2>Query Performance Analysis</h2>
+    <p>Real-time execution stats and optimization recommendations</p>
+  </header>
+  <figure>
+    <table role="grid">
+      <thead>
+        <tr>
+          <th>Query Type</th>
+          <th>Execution Time</th>
+          <th>Docs Examined</th>
+          <th>Docs Returned</th>
+          <th>Index Used</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% Object.entries(queryAnalysis).forEach(([queryName, result]) => { %>
+          <tr>
+            <td>
+              <%= queryName %>
+              <% if (result.description) { %>
+                <button onclick='showQueryInfo(`<%= queryName %>`, `<%= result.operation %>`, `<%= result.description %>`)' style="background: none; border: none; cursor: pointer; padding: 0; margin-left: 0.5rem;" aria-label="Info">ℹ️</button>
+              <% } %>
+            </td>
+            <td><%= result.executionTimeMs %> ms</td>
+            <td><%= result.totalDocsExamined %></td>
+            <td><%= result.totalDocsReturned %></td>
+            <td>
+              <% if (result.indexUsed) { %>
+                <code><%= result.indexUsed %></code>
+              <% } else if (result.isCollectionScan) { %>
+                <strong style="color: var(--pico-del-color)">COLLECTION SCAN</strong>
+              <% } else { %>
+                <small>None</small>
+              <% } %>
+            </td>
+            <td>
+              <% if (result.isCollectionScan) { %>
+                <span style="white-space: nowrap;"><span style="color: var(--pico-del-color)">‼️</span> Slow</span>
+              <% } else if (result.executionTimeMs < 10) { %>
+                <span style="white-space: nowrap;"><span style="color: var(--pico-ins-color)">✅</span> Fast</span>
+              <% } else if (result.executionTimeMs < 50) { %>
+                <span style="white-space: nowrap;"><span style="color: #f59e0b">⚠️</span> OK</span>
+              <% } else { %>
+                <span style="white-space: nowrap;"><span style="color: var(--pico-del-color)">‼️</span> Slow</span>
+              <% } %>
+            </td>
+          </tr>
+          <% if (result.recommendation) { %>
+            <tr>
+              <td colspan="6" style="background: var(--pico-mark-background-color); font-style: italic;">
+                <strong>⚠️ Recommendation:</strong> <%= result.recommendation %>
+              </td>
+            </tr>
+          <% } %>
+        <% }) %>
+      </tbody>
+    </table>
+  </figure>
+
+  <!-- Performance Summary Cards -->
+  <%
+    // Calculate performance metrics
+    const queries = Object.values(queryAnalysis);
+    const indexedQueries = queries.filter(q => q.indexUsed);
+    const collectionScans = queries.filter(q => q.isCollectionScan);
+
+    let avgIndexedTime = 0;
+    let avgCollectionScanTime = 0;
+    let performanceMultiplier = 0;
+
+    if (indexedQueries.length > 0) {
+      avgIndexedTime = indexedQueries.reduce((sum, q) => sum + q.executionTimeMs, 0) / indexedQueries.length;
+    }
+
+    if (collectionScans.length > 0) {
+      avgCollectionScanTime = collectionScans.reduce((sum, q) => sum + q.executionTimeMs, 0) / collectionScans.length;
+    }
+
+    if (avgIndexedTime > 0 && avgCollectionScanTime > 0) {
+      performanceMultiplier = avgCollectionScanTime / avgIndexedTime;
+    }
+  %>
+
+  <!-- Performance comparison will be rendered by JavaScript from localStorage -->
+  <div id="performance-summary"></div>
+</article>
+
+<!-- Cache Statistics -->
+<article>
+  <header>
+    <h2>Cache Statistics</h2>
+    <p>In-memory cache performance and usage metrics</p>
+  </header>
+
+  <div class="grid">
+    <article style="text-align: center;">
+      <header>
+        <strong>Cache Size</strong>
+      </header>
+      <h3><%= cacheStats.size %> / <%= cacheStats.maxSize %></h3>
+      <progress value="<%= cacheStats.size %>" max="<%= cacheStats.maxSize %>"></progress>
+    </article>
+    <article style="text-align: center;">
+      <header>
+        <strong>Average Hit Rate</strong>
+      </header>
+      <h3><%= cacheStats.hitRate.toFixed(2) %></h3>
+    </article>
+  </div>
+
+  <% if (cacheStats.topKeys.length > 0) { %>
+    <h3>Most Accessed Cache Keys</h3>
+    <figure>
+      <table role="grid">
+        <thead>
+          <tr>
+            <th>Cache Key</th>
+            <th>Hits</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% cacheStats.topKeys.forEach(entry => { %>
+            <tr>
+              <td><code><%= entry.key.length > 50 ? entry.key.substring(0, 50) + '...' : entry.key %></code></td>
+              <td><%= entry.hits %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </figure>
+  <% } %>
+</article>
+
+<!-- Query Tester -->
+<article>
+  <header>
+    <h2>Query Performance Tester</h2>
+    <p>Test custom queries and analyze their execution performance</p>
+  </header>
+
+  <form id="query-test-form">
+    <label for="collection">
+      Collection
+      <select name="collection" id="collection" required>
+        <option value="posts">Posts</option>
+        <option value="users">Users</option>
+      </select>
+    </label>
+
+    <label for="filter">
+      Filter (JSON)
+      <textarea name="filter" id="filter" rows="3" placeholder='{"authorId": "123"}' style="font-family: monospace;">{}</textarea>
+      <small>MongoDB query filter in JSON format</small>
+    </label>
+
+    <label for="sort">
+      Sort (JSON, optional)
+      <textarea name="sort" id="sort" rows="2" placeholder='{"createdAt": -1}' style="font-family: monospace;"></textarea>
+      <small>Sort specification: 1 for ascending, -1 for descending</small>
+    </label>
+
+    <label for="limit">
+      Limit (optional)
+      <input type="number" name="limit" id="limit" min="1" max="1000" placeholder="10">
+      <small>Maximum number of documents to return</small>
+    </label>
+
+    <button type="submit">Analyze Query</button>
+  </form>
+</article>
+
+<article id="query-result" style="display: none;">
+  <header>
+    <h3>Analysis Result</h3>
+  </header>
+  <pre><code id="query-result-content"></code></pre>
+</article>
+
+<!-- Index Creation Modal -->
+<dialog id="index-modal">
+  <article>
+    <header>
+      <button aria-label="Close" rel="prev" onclick="closeModal('index-modal')"></button>
+      <p><strong id="modal-title">Creating Indexes...</strong></p>
+    </header>
+    <div id="modal-body">
+      <p>Please wait while indexes are being created...</p>
+      <progress></progress>
+    </div>
+    <footer>
+      <button onclick="closeModal('index-modal')" id="modal-close-btn" disabled>Close</button>
+    </footer>
+  </article>
+</dialog>
+
+<!-- Index Deletion Modal -->
+<dialog id="delete-modal">
+  <article>
+    <header>
+      <button aria-label="Close" rel="prev" onclick="closeModal('delete-modal')"></button>
+      <p><strong id="delete-modal-title">Deleting Indexes...</strong></p>
+    </header>
+    <div id="delete-modal-body">
+      <p>Please wait while indexes are being deleted...</p>
+      <progress></progress>
+    </div>
+    <footer>
+      <button onclick="closeModal('delete-modal')" id="delete-modal-close-btn" disabled>Close</button>
+    </footer>
+  </article>
+</dialog>
+
+<!-- Query Info Modal -->
+<dialog id="query-info-modal">
+  <article>
+    <header>
+      <button aria-label="Close" rel="prev" onclick="closeModal('query-info-modal')"></button>
+      <p><strong id="query-info-title">Query Information</strong></p>
+    </header>
+    <div id="query-info-body">
+      <p>Loading...</p>
+    </div>
+    <footer>
+      <button onclick="closeModal('query-info-modal')">Close</button>
+    </footer>
+  </article>
+</dialog>
+
+<script>
+// Helper function to get element by ID
+const $ = (id) => document.getElementById(id);
+
+// Performance Stats Manager
+const perfStats = {
+  // Save current performance stats to localStorage
+  save: (data) => {
+    localStorage.setItem('documentdb-perf-stats', JSON.stringify({
+      timestamp: Date.now(),
+      ...data
+    }));
+  },
+
+  // Load performance stats from localStorage
+  load: () => {
+    const stored = localStorage.getItem('documentdb-perf-stats');
+    return stored ? JSON.parse(stored) : null;
+  },
+
+  // Clear stored stats (called when indexes are dropped)
+  clear: () => {
+    localStorage.removeItem('documentdb-perf-stats');
+  }
+};
+
+// Get modal element IDs based on modal type
+const getModalIds = (modalId) => {
+  if (modalId === 'index-modal') {
+    return { title: 'modal-title', body: 'modal-body', closeBtn: 'modal-close-btn' };
+  } else if (modalId === 'delete-modal') {
+    return { title: 'delete-modal-title', body: 'delete-modal-body', closeBtn: 'delete-modal-close-btn' };
+  }
+};
+
+// Modal state manager
+const modalState = {
+  setTitle: (modalId, text) => {
+    const ids = getModalIds(modalId);
+    $(ids.title).textContent = text;
+  },
+  setBody: (modalId, html) => {
+    const ids = getModalIds(modalId);
+    $(ids.body).innerHTML = html;
+  },
+  setCloseBtn: (modalId, text, disabled, onclick) => {
+    const ids = getModalIds(modalId);
+    const btn = $(ids.closeBtn);
+    btn.textContent = text;
+    btn.disabled = disabled;
+    btn.onclick = onclick;
+  },
+  setLoading: (modalId, title = 'Loading...') => {
+    modalState.setTitle(modalId, title);
+    modalState.setBody(modalId, '<p>Please wait...</p><progress></progress>');
+    modalState.setCloseBtn(modalId, 'Close', true, null);
+  }
+};
+
+function openModal(modalId) {
+  const modal = $(modalId);
+  modal.showModal();
+  document.documentElement.classList.add('modal-is-open', 'modal-is-opening');
+  setTimeout(() => {
+    document.documentElement.classList.remove('modal-is-opening');
+  }, 200);
+}
+
+function closeModal(modalId) {
+  const modal = $(modalId);
+  document.documentElement.classList.add('modal-is-closing');
+  setTimeout(() => {
+    modal.close();
+    document.documentElement.classList.remove('modal-is-open', 'modal-is-closing');
+  }, 200);
+}
+
+function showQueryInfo(queryName, operation, description) {
+  openModal('query-info-modal');
+  $('query-info-title').textContent = queryName;
+  $('query-info-body').innerHTML = `
+    <h4>Application Operation</h4>
+    <p><strong>${operation}</strong></p>
+    <h4>Description</h4>
+    <p>${description}</p>
+    <h4>Indexing Benefits</h4>
+    <p>Properly indexed queries run significantly faster by allowing the database to quickly locate relevant documents instead of scanning the entire collection.</p>
+  `;
+}
+
+async function createIndexes() {
+  const modalId = 'index-modal';
+  openModal(modalId);
+  modalState.setTitle(modalId, 'Create Recommended Indexes');
+  modalState.setLoading(modalId, 'Create Recommended Indexes');
+
+  try {
+    const previewResponse = await fetch('/performance/indexes/preview');
+    if (!previewResponse.ok) throw new Error(`HTTP error! status: ${previewResponse.status}`);
+    const previewResult = await previewResponse.json();
+
+    if (previewResult.success && previewResult.indexes && previewResult.indexes.length > 0) {
+      // Show list of indexes that will be created
+      let indexList = '<p>The following indexes will be created:</p><ul>';
+      previewResult.indexes.forEach(idx => {
+        indexList += `<li><strong>${idx.collection}.${idx.name}</strong><br><code>${JSON.stringify(idx.key)}</code>`;
+        if (idx.type) indexList += ` <mark>${idx.type}</mark>`;
+        indexList += '</li>';
+      });
+      indexList += '</ul>';
+
+      modalState.setBody(modalId, indexList);
+      modalState.setCloseBtn(modalId, 'Cancel', false, () => closeModal(modalId));
+
+      // Add Confirm button
+      const footer = $(`${modalId}`).querySelector('footer');
+      const confirmBtn = document.createElement('button');
+      confirmBtn.textContent = 'Create Indexes';
+      confirmBtn.onclick = async () => {
+        modalState.setLoading(modalId, 'Creating Indexes...');
+        confirmBtn.remove();
+
+        try {
+          const response = await fetch('/performance/indexes/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const result = await response.json();
+
+          if (result.success) {
+            modalState.setTitle(modalId, 'Indexes Created Successfully!');
+            let successList = '<p>The following indexes were created:</p><ul>';
+            if (result.indexes && result.indexes.length > 0) {
+              result.indexes.forEach(idx => {
+                successList += `<li><strong>${idx.collection}.${idx.name}</strong><br><code>${JSON.stringify(idx.key)}</code>`;
+                if (idx.type) successList += ` <mark>${idx.type}</mark>`;
+                successList += '</li>';
+              });
+            } else {
+              successList += '<li>All indexes created successfully</li>';
+            }
+            successList += '</ul>';
+            modalState.setBody(modalId, successList);
+            modalState.setCloseBtn(modalId, 'Close', false, () => { closeModal(modalId); location.reload(); });
+          } else {
+            modalState.setTitle(modalId, 'Error Creating Indexes');
+            modalState.setBody(modalId, `<p style="color: var(--pico-del-color)">${result.error}</p>`);
+            modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+          }
+        } catch (error) {
+          console.error('Error creating indexes:', error);
+          modalState.setTitle(modalId, 'Error');
+          modalState.setBody(modalId, `<p style="color: var(--pico-del-color)">Failed to create indexes: ${error.message}</p>`);
+          modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+        }
+      };
+      const ids = getModalIds(modalId);
+      footer.insertBefore(confirmBtn, $(ids.closeBtn));
+    } else if (previewResult.success && previewResult.indexes && previewResult.indexes.length === 0) {
+      modalState.setTitle(modalId, 'No Indexes Needed');
+      modalState.setBody(modalId, '<p>✓ All recommended indexes already exist. Your database is fully optimized!</p>');
+      modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+    } else {
+      modalState.setTitle(modalId, 'No Indexes to Create');
+      modalState.setBody(modalId, '<p>All recommended indexes already exist.</p>');
+      modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+    }
+  } catch (error) {
+    modalState.setTitle(modalId, 'Error');
+    modalState.setBody(modalId, `<p style="color: var(--pico-del-color)">Failed to load index preview: ${error.message}</p>`);
+    modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+  }
+}
+
+async function dropAllIndexes() {
+  const modalId = 'delete-modal';
+  openModal(modalId);
+  modalState.setLoading(modalId, 'Drop User-Created Indexes');
+
+  try {
+    const previewResponse = await fetch('/performance/indexes/preview-drop');
+    if (!previewResponse.ok) throw new Error(`HTTP error! status: ${previewResponse.status}`);
+    const previewResult = await previewResponse.json();
+
+    if (previewResult.success) {
+      let content = '';
+      if (previewResult.toDrop.length > 0) {
+        content += '<p><strong>⚠️ WARNING:</strong> The following indexes will be deleted (queries will be slower):</p><ul>';
+        previewResult.toDrop.forEach(idx => content += `<li><del>${idx}</del></li>`);
+        content += '</ul>';
+      } else {
+        content += '<p>No user-created indexes to delete.</p>';
+      }
+
+      if (previewResult.toKeep.length > 0) {
+        content += '<p>System indexes that will be kept:</p><ul>';
+        previewResult.toKeep.forEach(idx => content += `<li><code>${idx}</code></li>`);
+        content += '</ul>';
+      }
+
+      modalState.setBody(modalId, content);
+      modalState.setCloseBtn(modalId, 'Cancel', false, () => closeModal(modalId));
+
+      if (previewResult.toDrop.length > 0) {
+        const footer = $(modalId).querySelector('footer');
+        const confirmBtn = document.createElement('button');
+        confirmBtn.textContent = 'Delete Indexes';
+        confirmBtn.className = 'secondary';
+        confirmBtn.onclick = async () => {
+          modalState.setLoading(modalId, 'Deleting Indexes...');
+          confirmBtn.remove();
+
+          try {
+            const response = await fetch('/performance/indexes/drop-all', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' }
+            });
+            const result = await response.json();
+
+            if (result.success) {
+              // Clear stored performance stats when indexes are dropped
+              perfStats.clear();
+
+              modalState.setTitle(modalId, 'Indexes Deleted Successfully!');
+              let successContent = '<p>Deleted Indexes:</p>';
+              if (result.dropped && result.dropped.length > 0) {
+                successContent += '<ul>';
+                result.dropped.forEach(idx => successContent += `<li><del>${idx}</del></li>`);
+                successContent += '</ul>';
+              } else {
+                successContent += '<p>No user-created indexes to delete.</p>';
+              }
+              successContent += '<p>Kept System Indexes:</p><ul>';
+              if (result.kept && result.kept.length > 0) {
+                result.kept.forEach(idx => successContent += `<li><code>${idx}</code></li>`);
+              }
+              successContent += '</ul>';
+              modalState.setBody(modalId, successContent);
+              modalState.setCloseBtn(modalId, 'Close', false, () => { closeModal(modalId); location.reload(); });
+            } else {
+              modalState.setTitle(modalId, 'Error Deleting Indexes');
+              modalState.setBody(modalId, `<p style="color: var(--pico-del-color)">${result.error}</p>`);
+              modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+            }
+          } catch (error) {
+            modalState.setTitle(modalId, 'Error');
+            modalState.setBody(modalId, `<p style="color: var(--pico-del-color)">Failed to delete indexes: ${error.message}</p>`);
+            modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+          }
+        };
+        const ids = getModalIds(modalId);
+        footer.insertBefore(confirmBtn, $(ids.closeBtn));
+      }
+    } else {
+      modalState.setTitle(modalId, 'Error');
+      modalState.setBody(modalId, `<p style="color: var(--pico-del-color)">${previewResult.error || 'Failed to preview indexes'}</p>`);
+      modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+    }
+  } catch (error) {
+    modalState.setTitle(modalId, 'Error');
+    modalState.setBody(modalId, `<p style="color: var(--pico-del-color)">Failed to load index preview: ${error.message}</p>`);
+    modalState.setCloseBtn(modalId, 'Close', false, () => closeModal(modalId));
+  }
+}
+
+async function clearCache(collection = null) {
+  const message = collection ?
+    `Clear cache for ${collection}?` :
+    'Clear all cache? This will temporarily slow down queries.';
+
+  if (!confirm(message)) {
+    return;
+  }
+
+  try {
+    const response = await fetch('/performance/cache/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ collection })
+    });
+
+    const result = await response.json();
+    if (result.success) {
+      alert(result.message);
+      location.reload();
+    } else {
+      alert('Error clearing cache: ' + result.error);
+    }
+  } catch (error) {
+    alert('Failed to clear cache: ' + error.message);
+  }
+}
+
+function refreshData() {
+  location.reload();
+}
+
+// Render performance summary based on current state and stored stats
+function renderPerformanceSummary() {
+  const currentStats = {
+    indexedQueries: <%= indexedQueries.length %>,
+    collectionScans: <%= collectionScans.length %>,
+    avgIndexedTime: <%= avgIndexedTime %>,
+    avgCollectionScanTime: <%= avgCollectionScanTime %>,
+    performanceMultiplier: <%= performanceMultiplier %>
+  };
+
+  const stored = perfStats.load();
+  const summaryDiv = $('performance-summary');
+
+  // Case 1: Currently have both indexed and non-indexed queries (transition state)
+  if (currentStats.indexedQueries > 0 && currentStats.collectionScans > 0) {
+    // Save this state for future reference
+    perfStats.save({
+      withoutIndexes: currentStats.avgCollectionScanTime,
+      withIndexes: currentStats.avgIndexedTime,
+      multiplier: currentStats.performanceMultiplier
+    });
+
+    summaryDiv.innerHTML = `
+      <h3>Performance Impact Summary</h3>
+      <div class="grid">
+        <article style="text-align: center; border-left: 4px solid var(--pico-ins-color);">
+          <header><strong>With Indexes</strong></header>
+          <h3>${currentStats.avgIndexedTime.toFixed(2)} ms</h3>
+          <p>Average execution time</p>
+          <small>${currentStats.indexedQueries} indexed queries</small>
+        </article>
+        <article style="text-align: center; border-left: 4px solid var(--pico-del-color);">
+          <header><strong>Without Indexes</strong></header>
+          <h3>${currentStats.avgCollectionScanTime.toFixed(2)} ms</h3>
+          <p>Average execution time</p>
+          <small>${currentStats.collectionScans} collection scans</small>
+        </article>
+        <article style="text-align: center; border-left: 4px solid var(--pico-primary);">
+          <header><strong>Performance Gain</strong></header>
+          <h3>${currentStats.performanceMultiplier.toFixed(1)}x</h3>
+          <p>Faster with indexes</p>
+          <small>${getPerformanceLabel(currentStats.performanceMultiplier)}</small>
+        </article>
+      </div>
+    `;
+  }
+  // Case 2: All queries using collection scans (no indexes)
+  else if (currentStats.collectionScans > 0 && currentStats.indexedQueries === 0) {
+    // Save baseline performance for comparison
+    perfStats.save({
+      withoutIndexes: currentStats.avgCollectionScanTime,
+      withIndexes: null,
+      multiplier: null
+    });
+
+    summaryDiv.innerHTML = `
+      <article style="background: var(--pico-mark-background-color); border-left: 4px solid var(--pico-del-color);">
+        <header><strong>⚠️ Performance Warning</strong></header>
+        <p>All queries are using collection scans! Click "Create Recommended Indexes" above to dramatically improve performance.</p>
+        ${stored && stored.withIndexes ? `
+          <details>
+            <summary>Previous Performance Comparison</summary>
+            <p><strong>Without indexes:</strong> ${stored.withoutIndexes.toFixed(2)} ms average</p>
+            <p><strong>With indexes:</strong> ${stored.withIndexes.toFixed(2)} ms average</p>
+            <p><strong>Performance gain:</strong> ${stored.multiplier.toFixed(1)}x faster</p>
+          </details>
+        ` : ''}
+      </article>
+    `;
+  }
+  // Case 3: All queries using indexes (optimized)
+  else if (currentStats.indexedQueries > 0 && currentStats.collectionScans === 0) {
+    if (stored && stored.withoutIndexes) {
+      // Show comparison with stored baseline
+      summaryDiv.innerHTML = `
+        <h3>Performance Impact Summary</h3>
+        <div class="grid">
+          <article style="text-align: center; border-left: 4px solid var(--pico-ins-color);">
+            <header><strong>Current (With Indexes)</strong></header>
+            <h3>${currentStats.avgIndexedTime.toFixed(2)} ms</h3>
+            <p>Average execution time</p>
+            <small>${currentStats.indexedQueries} indexed queries</small>
+          </article>
+          <article style="text-align: center; border-left: 4px solid var(--pico-del-color);">
+            <header><strong>Baseline (Without Indexes)</strong></header>
+            <h3>${stored.withoutIndexes.toFixed(2)} ms</h3>
+            <p>Historical average</p>
+            <small>From previous measurement</small>
+          </article>
+          <article style="text-align: center; border-left: 4px solid var(--pico-primary);">
+            <header><strong>Performance Gain</strong></header>
+            <h3>${(stored.withoutIndexes / currentStats.avgIndexedTime).toFixed(1)}x</h3>
+            <p>Faster with indexes</p>
+            <small>${getPerformanceLabel(stored.withoutIndexes / currentStats.avgIndexedTime)}</small>
+          </article>
+        </div>
+      `;
+    } else {
+      summaryDiv.innerHTML = `
+        <article style="background: var(--pico-background-color); border-left: 4px solid var(--pico-ins-color);">
+          <header><strong>✓ Performance Optimized</strong></header>
+          <p>All queries are using indexes for optimal performance. Great job!</p>
+        </article>
+      `;
+    }
+  }
+}
+
+function getPerformanceLabel(multiplier) {
+  if (multiplier >= 50) return 'Outstanding improvement!';
+  if (multiplier >= 20) return 'Excellent improvement!';
+  if (multiplier >= 10) return 'Great improvement!';
+  return 'Good improvement';
+}
+
+// Initialize on page load
+renderPerformanceSummary();
+
+// Query tester
+document.getElementById('query-test-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(e.target);
+
+  let filterValue = formData.get('filter');
+  let sortValue = formData.get('sort');
+
+  try {
+    const data = {
+      collection: formData.get('collection'),
+      filter: filterValue ? JSON.parse(filterValue) : {},
+      sort: sortValue ? JSON.parse(sortValue) : undefined,
+      limit: formData.get('limit') ? parseInt(formData.get('limit')) : undefined
+    };
+
+    const response = await fetch('/performance/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    document.getElementById('query-result').style.display = 'block';
+    document.getElementById('query-result-content').textContent = JSON.stringify(result, null, 2);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      alert('Invalid JSON in filter or sort fields');
+    } else {
+      alert('Failed to analyze query: ' + error.message);
+    }
+  }
+});
+</script>

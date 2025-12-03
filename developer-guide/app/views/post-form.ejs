@@ -1,0 +1,32 @@
+<article>
+  <header>
+    <h1><%= typeof post !== 'undefined' ? 'Edit Post' : 'Create New Post' %></h1>
+  </header>
+
+  <form action="<%= typeof post !== 'undefined' ? '/posts/' + post._id + '/update' : '/posts' %>" method="POST">
+    <label>
+      Title
+      <input type="text" name="title" value="<%= typeof post !== 'undefined' ? post.title : '' %>" placeholder="Enter a descriptive title" required>
+    </label>
+
+    <label>
+      Content
+      <textarea name="content" rows="12" placeholder="Write your post content here..." required><%= typeof post !== 'undefined' ? post.content : '' %></textarea>
+    </label>
+
+    <label>
+      Tags
+      <input type="text" name="tags" value="<%= typeof post !== 'undefined' && post.tags ? post.tags.join(', ') : '' %>" placeholder="mongodb, tutorial, javascript">
+      <small>Separate tags with commas. Tags are stored as an array in DocumentDB.</small>
+    </label>
+
+    <div role="group">
+      <button type="submit"><%= typeof post !== 'undefined' ? 'Update Post' : 'Publish Post' %></button>
+      <a href="<%= typeof post !== 'undefined' ? '/posts/' + post._id : '/' %>" role="button" class="secondary">Cancel</a>
+    </div>
+  </form>
+</article>
+
+<!-- Tag Autocomplete CSS and JavaScript -->
+<link rel="stylesheet" href="/css/tag-autocomplete.css">
+<script src="/js/tag-autocomplete.js"></script>
